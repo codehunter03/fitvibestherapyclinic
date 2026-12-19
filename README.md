@@ -42,6 +42,7 @@ Publish directory: the repository root. No build step.
 ## Status / to do
 
 - [ ] Send request emails for real (clinic: fitvibesphysiotherapy@gmail.com + copy to patient)
-- [ ] Dr. Swati's photo and clinic photos
+- [x] Dr. Swati's photo (About section and booking note)
+- [ ] Clinic photos
 - [ ] Confirm Sunday closed, home-visit areas and charges
 - [ ] Connect the clinic's own domain
