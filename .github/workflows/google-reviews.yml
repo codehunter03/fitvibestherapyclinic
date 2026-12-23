@@ -1,0 +1,76 @@
+# Refreshes reviews.json (Google rating + review count shown on the site) once a day.
+# Setup (repo Settings > Secrets and variables > Actions):
+#   secret   GOOGLE_PLACES_API_KEY  - Google Cloud key with "Places API (New)" enabled
+#   variable GOOGLE_PLACE_ID        - optional; if unset the clinic is looked up by name
+#                                     and the found Place ID is printed in the run log
+name: Update Google reviews
+
+on:
+  schedule:
+    - cron: '30 0 * * *'   # 06:00 IST daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: google-reviews
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch rating from Google Places
+        env:
+          API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          PLACE_ID: ${{ vars.GOOGLE_PLACE_ID }}
+          QUERY: FitVibes Physiotherapy Clinic Ulwe Navi Mumbai
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, datetime
+          key = os.environ.get("API_KEY")
+          if not key:
+              sys.exit("GOOGLE_PLACES_API_KEY secret is not set")
+          pid = (os.environ.get("PLACE_ID") or "").strip()
+          base = "https://places.googleapis.com/v1/"
+          def call(url, mask, body=None):
+              req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
+                  headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": mask, "Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+          if pid:
+              place = call(base + "places/" + pid, "id,displayName,rating,userRatingCount")
+          else:
+              res = call(base + "places:searchText", "places.id,places.displayName,places.rating,places.userRatingCount",
+                         {"textQuery": os.environ["QUERY"], "maxResultCount": 1})
+              if not res.get("places"):
+                  sys.exit("Clinic not found by text search; set the GOOGLE_PLACE_ID variable")
+              place = res["places"][0]
+              print("Found place:", place.get("displayName", {}).get("text"), "| Place ID:", place["id"])
+          rating, count = place.get("rating"), place.get("userRatingCount")
+          if not isinstance(count, int) or count < 1 or not rating:
+              sys.exit(f"Unexpected response, keeping old file: {place}")
+          try:
+              old = json.load(open("reviews.json"))
+          except Exception:
+              old = {}
+          if old.get("rating") == rating and old.get("userRatingCount") == count:
+              print(f"No change ({rating} / {count})"); sys.exit(0)
+          json.dump({"rating": rating, "userRatingCount": count,
+                     "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")},
+                    open("reviews.json", "w"), indent=2)
+          open("reviews.json", "a").write("\n")
+          print(f"Updated: {old.get('rating')}/{old.get('userRatingCount')} -> {rating}/{count}")
+          PY
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- reviews.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898741+github-actions[bot]@users.noreply.github.com"
+          git add reviews.json
+          git commit -m "Update Google rating and review count"
+          git push

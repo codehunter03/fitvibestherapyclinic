@@ -41,7 +41,9 @@ Publish directory: the repository root. No build step.
 
 ## Status / to do
 
-- [ ] Send request emails for real (clinic: fitvibesphysiotherapy@gmail.com + copy to patient)
+- [x] Send request emails to the clinic (fitvibesphysiotherapy@gmail.com via FormSubmit; first request needs the activation email confirmed)
+- [ ] Copy of the request to the patient
+- [ ] Google rating/count: add `GOOGLE_PLACES_API_KEY` secret so `.github/workflows/google-reviews.yml` can refresh `reviews.json` daily
 - [x] Dr. Swati's photo (About section and booking note)
 - [ ] Clinic photos
 - [ ] Confirm Sunday closed, home-visit areas and charges
