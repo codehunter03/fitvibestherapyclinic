@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iBE1cZ+Ibp0VpBSoyR4r27OilwpVMnpkQXxO2b9HzuE=' 'sha256-8suaMjSbJy2Pw9uf3HDXTHju9bzP4HdrPicqdC/JOYA='; connect-src 'self' https://formsubmit.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://codehunter03.github.io; media-src https://codehunter03.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iBE1cZ+Ibp0VpBSoyR4r27OilwpVMnpkQXxO2b9HzuE=' 'sha256-8friCjuzFH4xy1KKnvOroxLu7VqusZL1pM//WorXtGU='; connect-src 'self' https://formsubmit.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://codehunter03.github.io; media-src https://codehunter03.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FITVibes Physiotherapy Clinic, Ulwe, Navi Mumbai</title>
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
@@ -264,7 +264,7 @@ class Component extends DCLogic {
         if (isHome && !s.address.trim()) return this.setState({ err: 'Please add the address for the home visit.' });
         if (s.sending) return;
         // Inquiry recipient (FormSubmit): the clinic inbox. Can be swapped for the FormSubmit alias once activated.
-        const INQUIRY_TO = 'fitvibesphysiotherapy@gmail.com';
+        const INQUIRY_TO = 'pillaydevendra3@gmail.com'; // TESTING: switch back to fitvibesphysiotherapy@gmail.com
         const payload = {
           _subject: 'New appointment request: ' + s.name.trim() + ' (' + TYPES[s.type] + ')',
           _template: 'table',
