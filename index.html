@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iBE1cZ+Ibp0VpBSoyR4r27OilwpVMnpkQXxO2b9HzuE=' 'sha256-rRO88uplljbhXZCxCA/gqoVEsxtEIWCtgRgibslgFms='; connect-src 'self' https://formsubmit.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://codehunter03.github.io; media-src https://codehunter03.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iBE1cZ+Ibp0VpBSoyR4r27OilwpVMnpkQXxO2b9HzuE=' 'sha256-8suaMjSbJy2Pw9uf3HDXTHju9bzP4HdrPicqdC/JOYA='; connect-src 'self' https://formsubmit.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://codehunter03.github.io; media-src https://codehunter03.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>FITVibes Physiotherapy Clinic, Ulwe, Navi Mumbai</title>
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
@@ -280,19 +280,28 @@ class Component extends DCLogic {
           Address: isHome ? s.address.trim() : 'Clinic visit',
           _honey: ''
         };
-        this.setState({ sending: true, err: '' });
+        // Show the confirmation straight away; FormSubmit can take several seconds to answer.
+        // keepalive lets the request finish even if the patient leaves the page.
+        // If it fails, go back to the still-filled form with an error so they can retry.
+        const sendId = (this.sendId || 0) + 1;
+        this.sendId = sendId;
+        this.setState({ done: true, sending: true, err: '' });
         fetch('https://formsubmit.co/ajax/' + INQUIRY_TO, {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify(payload)
         })
           .then((r) => r.json().catch(() => ({})).then((j) => {
             if (!r.ok || j.success === false || j.success === 'false') throw new Error(j.message || 'send failed');
-            this.setState({ done: true, sending: false, err: '' });
+            if (this.sendId === sendId) this.setState({ sending: false });
           }))
-          .catch((x) => { console.error('Inquiry not sent (FormSubmit):', x && x.message); this.setState({ sending: false, err: 'Sorry, we could not send your request. Please call or WhatsApp 79779 23564.' }); });
+          .catch((x) => {
+            console.error('Inquiry not sent (FormSubmit):', x && x.message);
+            if (this.sendId === sendId) this.setState({ done: false, sending: false, err: 'Sorry, we could not send your request. Please try again, or call or WhatsApp 79779 23564.' });
+          });
       },
-      reset: () => this.setState({ done: false, sending: false, win: null, name: '', phone: '', email: '', reason: '', address: '', err: '' })
+      reset: () => { this.sendId = (this.sendId || 0) + 1; this.setState({ done: false, sending: false, win: null, name: '', phone: '', email: '', reason: '', address: '', err: '' }); }
     };
   }
 }
